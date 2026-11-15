@@ -50,6 +50,13 @@
       "when": 1794129254755,
       "tag": "0006_three_role_access",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794747614044,
+      "tag": "0007_company_scoped_rls",
+      "breakpoints": true
     }
   ]
 }

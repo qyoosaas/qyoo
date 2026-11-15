@@ -3026,6 +3026,8 @@ export type Database = {
         Returns: Json
       }
       is_admin: { Args: never; Returns: boolean }
+      is_company_member: { Args: { _company: string }; Returns: boolean }
+      is_member: { Args: never; Returns: boolean }
       move_inventory: {
         Args: {
           p_company: string
