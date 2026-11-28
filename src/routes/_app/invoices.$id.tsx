@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/fin-data";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
 import { money, shortDate, titleCase, daysBetween } from "@/lib/format";
 import {
   PageHeader,
@@ -32,6 +35,7 @@ export const Route = createFileRoute("/_app/invoices/$id")({
 
 function InvoiceDetail() {
   const { id } = Route.useParams();
+  const { data: company } = useCompany();
 
   const { data, isLoading } = useQuery({
     queryKey: ["invoice", id],
@@ -71,11 +75,62 @@ function InvoiceDetail() {
         back={{ to: "/sales", label: "Sales" }}
         subtitle={`${data.customer?.name ?? "Customer"} · issued ${shortDate(inv.invoice_date)} · due ${shortDate(inv.due_date)}`}
         actions={
-          <Pill tone={statusTone(late ? "overdue" : inv.status)}>
-            {titleCase(late ? "overdue" : inv.status)}
-          </Pill>
+          <>
+            <Pill tone={statusTone(late ? "overdue" : inv.status)}>
+              {titleCase(late ? "overdue" : inv.status)}
+            </Pill>
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
+              <Printer className="h-3.5 w-3.5" /> Print / PDF
+            </Button>
+          </>
         }
       />
+
+      <div id="print-area" className="hidden print:block text-[12px] text-black">
+        <div className="flex justify-between border-b border-black pb-3">
+          <div>
+            <div className="text-[16px] font-semibold">{company?.legal_name ?? company?.name}</div>
+            <div>TRN: {company?.trn ?? "—"}</div>
+            <div>{company?.country}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[20px] font-semibold">TAX INVOICE</div>
+            <div>{inv.number}</div>
+            <div>Issued {shortDate(inv.invoice_date)} · Due {shortDate(inv.due_date)}</div>
+          </div>
+        </div>
+        <div className="py-3">
+          <div className="font-semibold">Bill to</div>
+          <div>{data.customer?.name}</div>
+          {data.customer?.trn ? <div>TRN: {data.customer.trn}</div> : null}
+          {data.customer?.address ? <div>{data.customer.address}</div> : null}
+        </div>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-black text-left">
+              <th className="py-1">Description</th><th className="text-right">Qty</th><th className="text-right">Unit price</th>
+              <th className="text-right">Discount</th><th className="text-right">VAT</th><th className="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((l: any) => (
+              <tr key={l.id} className="border-b border-gray-300">
+                <td className="py-1">{l.description}</td><td className="text-right">{Number(l.quantity)}</td>
+                <td className="text-right">{money(l.unit_price)}</td><td className="text-right">{money(l.discount)}</td>
+                <td className="text-right">{(Number(l.vat_rate) * 100).toFixed(0)}%</td><td className="text-right">{money(l.line_total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <dl className="ml-auto mt-3 w-[260px] space-y-1">
+          <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(inv.subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>Discount</dt><dd>{money(-Number(inv.discount))}</dd></div>
+          <div className="flex justify-between"><dt>VAT</dt><dd>{money(inv.vat)}</dd></div>
+          <div className="flex justify-between border-t border-black pt-1 font-semibold"><dt>Total (AED)</dt><dd>{money(inv.total, true)}</dd></div>
+          <div className="flex justify-between"><dt>Paid</dt><dd>{money(inv.amount_paid)}</dd></div>
+          <div className="flex justify-between font-semibold"><dt>Balance due</dt><dd>{money(inv.balance, true)}</dd></div>
+        </dl>
+      </div>
 
       <AutomationNote>
         Qyoo generated this invoice from the sales order, applied 5% UAE VAT, posted revenue,

@@ -217,3 +217,10 @@
   font-weight: 600;
   letter-spacing: 0;
 }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden; }
+  #print-area, #print-area * { visibility: visible; }
+  #print-area { position: absolute; inset: 0 auto auto 0; width: 100%; }
+}
