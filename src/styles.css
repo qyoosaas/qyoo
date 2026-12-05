@@ -218,9 +218,45 @@
   letter-spacing: 0;
 }
 
+.commercial-print { display: none; }
+
 @media print {
   @page { size: A4; margin: 14mm; }
   body * { visibility: hidden; }
   #print-area, #print-area * { visibility: visible; }
   #print-area { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  body:has(> .commercial-print) > :not(.commercial-print) { display: none !important; }
+  body:has(> .commercial-print) { margin: 0; background: var(--print-paper); color: var(--print-ink); }
+  .commercial-print {
+    --print-paper: #fff;
+    --print-ink: #0f1525;
+    --print-rule: #c7c9cf;
+    display: block;
+    font-size: 10pt;
+    line-height: 1.45;
+    background: var(--print-paper);
+    color: var(--print-ink);
+    overflow-wrap: anywhere;
+  }
+  #print-area.commercial-print { position: static; width: auto; }
+  .print-header { display: flex; justify-content: space-between; gap: 8mm; border-bottom: 1pt solid var(--print-ink); padding-bottom: 5mm; }
+  .print-header > div { flex: 1; min-width: 0; }
+  .print-logo { width: 32mm; height: 10mm; object-fit: contain; object-position: left; margin-bottom: 3mm; }
+  .print-header h1 { font-size: 19pt; margin-bottom: 2mm; }
+  .print-header h2 { font-size: 12pt; }
+  .print-reference { text-align: right; }
+  .print-party { margin: 5mm 0; }
+  .commercial-print h3 { font-size: 10pt; font-weight: 600; }
+  .commercial-print table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; font-size: 9pt; }
+  .commercial-print th, .commercial-print td { padding: 2.5mm 1.5mm; border-bottom: 0.5pt solid var(--print-rule); text-align: left; vertical-align: top; }
+  .commercial-print th { border-bottom-color: var(--print-ink); }
+  .commercial-print .print-number { text-align: right; }
+  .commercial-print thead { display: table-header-group; }
+  .commercial-print tr, .print-header, .print-party, .print-totals, .print-signatures { break-inside: avoid; }
+  .print-totals { width: 75mm; margin: 5mm 0 5mm auto; font-variant-numeric: tabular-nums; }
+  .print-totals > div { display: flex; justify-content: space-between; gap: 3mm; padding: 1mm 0; }
+  .print-total-strong { font-weight: 600; border-top: 0.5pt solid var(--print-ink); }
+  .print-signatures { display: flex; justify-content: space-between; gap: 10mm; margin-top: 14mm; }
+  .print-signatures > div { flex: 1; border-top: 0.5pt solid var(--print-rule); padding-top: 2mm; }
+  .print-footer { border-top: 0.5pt solid var(--print-rule); margin-top: 8mm; padding-top: 2mm; font-size: 8pt; }
 }
