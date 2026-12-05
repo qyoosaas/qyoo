@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_app/reports")({
       },
       { property: "og:title", content: "Reports · Qyoo" },
       { property: "og:description", content: "Financial statements for any period, live." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Reports,

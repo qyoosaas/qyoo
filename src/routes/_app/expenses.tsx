@@ -31,6 +31,8 @@ export const Route = createFileRoute("/_app/expenses")({
       },
       { property: "og:title", content: "Expenses · Qyoo" },
       { property: "og:description", content: "Expenses that file themselves." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Expenses,

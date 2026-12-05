@@ -65,6 +65,8 @@ export const Route = createFileRoute("/_app/inventory")({
       },
       { property: "og:title", content: "Inventory · Qyoo" },
       { property: "og:description", content: "Perpetual inventory, always valued." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Inventory,

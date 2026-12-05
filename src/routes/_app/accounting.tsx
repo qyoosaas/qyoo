@@ -31,6 +31,8 @@ export const Route = createFileRoute("/_app/accounting")({
       },
       { property: "og:title", content: "Accounting · Qyoo" },
       { property: "og:description", content: "A ledger that is always closed." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Accounting,

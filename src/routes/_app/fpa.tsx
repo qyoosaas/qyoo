@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_app/fpa")({
       },
       { property: "og:title", content: "FP&A · Qyoo" },
       { property: "og:description", content: "Planning that updates itself." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: FPA,

@@ -129,6 +129,8 @@ export const Route = createFileRoute("/_app/settings")({
       },
       { property: "og:title", content: "Settings · Qyoo" },
       { property: "og:description", content: "Tune what Qyoo decides on its own." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Settings,

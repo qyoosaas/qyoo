@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_app/purchases")({
       },
       { property: "og:title", content: "Purchases · Qyoo" },
       { property: "og:description", content: "Three-way matching that runs itself." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Purchases,

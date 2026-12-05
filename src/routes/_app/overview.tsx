@@ -29,6 +29,8 @@ export const Route = createFileRoute("/_app/overview")({
       },
       { property: "og:title", content: "Overview · Qyoo · Autonomous Finance OS" },
       { property: "og:description", content: "Finance happens automatically. People handle exceptions." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Overview,

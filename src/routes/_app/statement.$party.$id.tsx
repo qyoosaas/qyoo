@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/fin-data";
+import { PrintButton, PrintDocument, PrintTotals } from "@/components/fin/print-document";
 import { COMPANY_ID, money, shortDate, daysBetween } from "@/lib/format";
 import { PageHeader, Panel, Metric, Loading, TableShell, Th, Td, EmptyState, SegmentedTabs, Pill } from "@/components/fin/primitives";
 import { PeriodPicker, presetPeriods, type Period } from "@/components/fin/period-picker";
@@ -35,6 +37,7 @@ const BUCKETS = [
 
 function Statement() {
   const { party, id } = Route.useParams();
+  const company = useCompany();
   const isCustomer = party === "customer";
   const navigate = useNavigate();
   const [period, setPeriod] = useState<Period>(() => presetPeriods().find((p) => p.label.startsWith("FY") && p.label.includes("to date"))!);
@@ -195,8 +198,30 @@ function Statement() {
         title={`Statement of account · ${p.name}`}
         subtitle={[p.code, p.trn ? `TRN ${p.trn}` : null, `${p.payment_terms_days} days terms`].filter(Boolean).join(" · ")}
         back={back}
-        actions={<Button size="sm" variant="outline" onClick={exportCsv}>Export CSV</Button>}
+        actions={<><Button size="sm" variant="outline" onClick={exportCsv}>Export CSV</Button>{isCustomer && <PrintButton disabled={company.isPending || company.isError || !company.data} />}</>}
       />
+      {isCustomer && <PrintDocument title="Statement of account" reference={`${p.code ?? p.name} · ${mode}`} company={company.data} party={p} partyLabel="Customer"
+        details={<><div>{shortDate(period.from)} – {shortDate(period.to)}</div><div>Currency: AED</div></>}>
+        <p>{mode === "Bill-wise" ? (billStatus === "all" ? "All invoices" : billStatus === "open" ? "Open invoices only" : "Overdue invoices only") : `${type === "all" ? "All documents" : type}${openOnly ? " · Open items only" : ""}`}{term ? ` · Reference: ${term}` : ""}</p>
+        {mode === "Bill-wise" ? <>
+          <table><thead><tr><th>Date / Due</th><th>Invoice</th><th className="print-number">Amount</th><th className="print-number">Received</th><th className="print-number">Credits</th><th className="print-number">Outstanding</th><th>Status</th></tr></thead>
+            <tbody>{bills.map((b: any) => <tr key={b.id}><td>{shortDate(b.date)}<br />{shortDate(b.due)}</td><td>{b.number}</td><td className="print-number">{money(b.total)}</td><td className="print-number">{money(b.paid)}</td><td className="print-number">{money(b.notes)}</td><td className="print-number">{money(b.balance)}</td><td>{b.status}{b.overdue > 0 ? ` · ${b.overdue} days` : ""}</td></tr>)}
+              {!bills.length && <tr><td colSpan={7}>No invoices match these dates and filters.</td></tr>}
+            </tbody>
+          </table>
+          <PrintTotals rows={[{ label: "Invoice amount (shown)", value: money(bills.reduce((s: number, b: any) => s + b.total, 0), true) }, { label: "Received (shown)", value: money(bills.reduce((s: number, b: any) => s + b.paid, 0), true) }, { label: "Credit notes (shown)", value: money(bills.reduce((s: number, b: any) => s + b.notes, 0), true) }, { label: "Outstanding (shown)", value: money(bills.reduce((s: number, b: any) => s + b.balance, 0), true), strong: true }]} />
+        </> : <>
+          <table><thead><tr><th>Date</th><th>Type / Number</th><th>Detail</th><th className="print-number">Debit</th><th className="print-number">Credit</th><th className="print-number">Balance</th></tr></thead>
+            <tbody><tr><td>{shortDate(period.from)}</td><td colSpan={4}>Opening balance</td><td className="print-number">{money(view.opening)}</td></tr>
+              {view.shown.map((r) => <tr key={r.id}><td>{shortDate(r.date)}</td><td>{r.type}<br />{r.number}</td><td>{r.detail}</td><td className="print-number">{r.debit ? money(r.debit) : "—"}</td><td className="print-number">{r.credit ? money(r.credit) : "—"}</td><td className="print-number">{money(r.balance)}</td></tr>)}
+              {!view.shown.length && <tr><td colSpan={6}>No transactions match these dates and filters.</td></tr>}
+            </tbody>
+          </table>
+          <PrintTotals rows={[{ label: "Opening balance", value: money(view.opening, true) }, { label: "Invoiced (full period)", value: money(view.debit, true) }, { label: "Received & credited (full period)", value: money(view.credit, true) }, { label: "Closing balance (full period)", value: money(view.closing, true), strong: true }]} />
+        </>}
+        <h3>Outstanding by age · Current balances</h3>
+        <table><thead><tr>{BUCKETS.map((b) => <th key={b.label} className="print-number">{b.label}</th>)}</tr></thead><tbody><tr>{BUCKETS.map((b, i) => <td key={b.label} className="print-number">{money(view.buckets[i])}</td>)}</tr></tbody></table>
+      </PrintDocument>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Opening balance" value={money(view.opening, true)} hint={`Before ${shortDate(period.from)}`} />
         <Metric label={isCustomer ? "Invoiced" : "Billed"} value={money(view.debit, true)} />

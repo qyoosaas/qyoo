@@ -248,15 +248,19 @@
   .print-party { margin: 5mm 0; }
   .commercial-print h3 { font-size: 10pt; font-weight: 600; }
   .commercial-print table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; font-size: 9pt; }
-  .commercial-print th, .commercial-print td { padding: 2.5mm 1.5mm; border-bottom: 0.5pt solid var(--print-rule); text-align: left; vertical-align: top; }
+  .commercial-print th, .commercial-print td { padding: 2mm 1.5mm; border-bottom: 0.5pt solid var(--print-rule); text-align: left; vertical-align: top; }
   .commercial-print th { border-bottom-color: var(--print-ink); }
   .commercial-print .print-number { text-align: right; }
+  .commercial-print .print-sequence { width: 12mm; }
+  .commercial-print .print-description { width: 34%; }
+  .print-delivery-count { margin-top: 4mm; text-align: right; }
   .commercial-print thead { display: table-header-group; }
   .commercial-print tr, .print-header, .print-party, .print-totals, .print-signatures { break-inside: avoid; }
-  .print-totals { width: 75mm; margin: 5mm 0 5mm auto; font-variant-numeric: tabular-nums; }
+  .print-totals { width: 90mm; margin: 5mm 0 5mm auto; font-variant-numeric: tabular-nums; }
   .print-totals > div { display: flex; justify-content: space-between; gap: 3mm; padding: 1mm 0; }
+  .print-totals dd { white-space: nowrap; }
   .print-total-strong { font-weight: 600; border-top: 0.5pt solid var(--print-ink); }
   .print-signatures { display: flex; justify-content: space-between; gap: 10mm; margin-top: 14mm; }
   .print-signatures > div { flex: 1; border-top: 0.5pt solid var(--print-rule); padding-top: 2mm; }
-  .print-footer { border-top: 0.5pt solid var(--print-rule); margin-top: 8mm; padding-top: 2mm; font-size: 8pt; }
+  .print-footer { border-top: 0.5pt solid var(--print-rule); margin-top: 2mm; padding-top: 1mm; font-size: 8pt; break-inside: avoid; }
 }

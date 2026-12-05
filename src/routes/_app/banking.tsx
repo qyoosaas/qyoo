@@ -36,6 +36,8 @@ export const Route = createFileRoute("/_app/banking")({
       },
       { property: "og:title", content: "Banking · Qyoo" },
       { property: "og:description", content: "Reconciliation that keeps itself current." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Banking,

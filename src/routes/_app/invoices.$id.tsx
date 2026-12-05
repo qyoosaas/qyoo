@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_app/invoices/$id")({
       },
       { property: "og:title", content: "Invoice detail · Qyoo" },
       { property: "og:description", content: "Document, ledger entry and audit trail in one view." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: InvoiceDetail,

@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/fin-data";
+import { PrintButton, PrintDocument, PrintTotals } from "@/components/fin/print-document";
 import { money, num, shortDate, titleCase, longDate } from "@/lib/format";
 import {
   PageHeader,
@@ -64,6 +66,7 @@ function useRow<T = any>(key: unknown[], run: () => Promise<{ data: any; error: 
 
 function PurchaseOrderDetail() {
   const { id } = Route.useParams();
+  const company = useCompany();
   const navigate = useNavigate();
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -187,6 +190,7 @@ function PurchaseOrderDetail() {
         subtitle={`${supplier.data?.name ?? "Supplier"} · ordered ${shortDate(po.data.order_date)} · expected ${shortDate(po.data.expected_date)}`}
         actions={
           <>
+            <PrintButton disabled={company.isPending || company.isError || !company.data || supplier.isPending || supplier.isError || !supplier.data || items.isError} />
             {po.data.status !== "cancelled" && !fullyReceived ? (
               <Button size="sm" variant="outline" onClick={() => setReceiveOpen(true)}>
                 <PackageCheck className="mr-1.5 h-3.5 w-3.5" /> Receive goods
@@ -205,6 +209,15 @@ function PurchaseOrderDetail() {
           </>
         }
       />
+      <PrintDocument title="Purchase order" reference={po.data.number} company={company.data} party={supplier.data} partyLabel="Supplier"
+        details={<><div>Ordered {shortDate(po.data.order_date)}</div><div>Expected {shortDate(po.data.expected_date)}</div><div>{titleCase(po.data.status)}</div></>}>
+        <table><thead><tr><th className="print-description">Description</th><th className="print-number">Qty</th><th className="print-number">Unit price (AED)</th><th className="print-number">VAT rate</th><th className="print-number">Line total (AED)</th></tr></thead>
+          <tbody>{(items.data ?? []).map((l) => <tr key={l.id}><td>{l.description ?? "—"}</td><td className="print-number">{num(l.quantity, 2)}</td><td className="print-number">{money(l.unit_price)}</td><td className="print-number">{num(Number(l.vat_rate) * 100, 2)}%</td><td className="print-number">{money(l.line_total)}</td></tr>)}</tbody>
+        </table>
+        <PrintTotals rows={[{ label: "Subtotal", value: money(po.data.subtotal, true) }, { label: "VAT", value: money(po.data.vat, true) }, { label: "Total", value: money(po.data.total, true), strong: true }]} />
+        {supplier.data?.payment_terms_days != null && <p>Payment terms: {supplier.data.payment_terms_days} days</p>}
+        <div className="print-signatures"><div>Authorised by</div><div>Supplier acknowledgement / Date</div></div>
+      </PrintDocument>
       <EditDocDialog type="purchase_order" row={editOpen ? po.data : null} onOpenChange={(v) => !v && setEditOpen(false)} />
 
       <AutomationNote>

@@ -26,6 +26,8 @@ export const Route = createFileRoute("/_app/action-required")({
       },
       { property: "og:title", content: "Action Required · Qyoo" },
       { property: "og:description", content: "Only what genuinely needs a decision." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ActionRequired,
