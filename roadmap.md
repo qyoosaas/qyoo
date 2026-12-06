@@ -14,7 +14,7 @@
 - [x] Three-role access (admin / editor / viewer) enforced by the database, with refused writes reporting the real reason instead of a false "saved"
 
 ## Open
-- [ ] Sprint 1: matching A4 purchase orders, delivery notes, and filtered customer statements (Bill-wise / Ledger-wise); verify print and PDF output
+- [x] Sprint 1: matching A4 purchase orders, delivery notes, and filtered customer statements (Bill-wise / Ledger-wise); verified print actions, A4 PDFs, pagination, date/document filters and mobile access as a temporary Viewer
 - [x] Complete the frontend UI/UX readiness pass across every main page, detail page, dialog, and responsive state
 - [x] Standardize detail-page navigation, headers, action hierarchy, record links, loading/empty/error states, and confirmations
 - [x] Add a usable mobile app shell and replace raw settings data with clear business controls

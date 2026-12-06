@@ -32,7 +32,6 @@ export function PrintDocument({ title, reference, company, party, partyLabel, de
         {party?.email && <div>{party.email}</div>}
       </section>
       {children}
-      <footer className="print-footer">Qyoo · Finance flows forward.</footer>
     </article>, document.body,
   );
 }
