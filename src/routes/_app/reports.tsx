@@ -9,6 +9,7 @@ import { PageHeader, Panel, Loading, TableShell, Th, Td, AutomationNote, Metric,
 import { PeriodPicker, presetPeriods, periodCaption, type Period } from "@/components/fin/period-picker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { VatReturn } from "@/components/fin/vat-return";
 
 export const Route = createFileRoute("/_app/reports")({
   head: () => ({
@@ -34,7 +35,7 @@ type ReportName = (typeof REPORTS)[number];
 type Row = { code: string; name: string; type: string; subtype: string | null; opening: number; movement: number; debit: number; credit: number };
 
 function Reports() {
-  const [period, setPeriod] = useState<Period>(() => presetPeriods().find((p) => p.label.startsWith("FY") && p.label.endsWith("to date"))!);
+  const [period, setPeriod] = useState<Period>(() => presetPeriods().find((p) => p.label.startsWith("FY") && p.label.endsWith("to date")) ?? { from: "2026-01-01", to: "2026-12-31", label: "FY 2026" });
   const [report, setReport] = useState<ReportName>("Profit & Loss");
 
   const ledger = useQuery({
@@ -58,7 +59,6 @@ function Reports() {
   });
   const invoices = useTable<any>("invoices", ["r"]);
   const bills = useTable<any>("supplier_bills", ["r"]);
-  const expenses = useTable<any>("expenses", ["r"]);
   const customers = useTable<any>("customers", ["r"]);
   const suppliers = useTable<any>("suppliers", ["r"]);
 
@@ -111,13 +111,6 @@ function Reports() {
   const cff = mv("8000") + mv("8100") ? -(mv("8000") + mv("8100")) : 0;
   const netChange = cfo + cfi + cff;
 
-  // VAT (documents dated in period)
-  const inP = (d: string) => d >= period.from && d <= period.to;
-  const pInv = (invoices.data ?? []).filter((i: any) => inP(i.invoice_date) && i.status !== "cancelled");
-  const pBill = (bills.data ?? []).filter((b: any) => inP(b.bill_date) && b.status !== "cancelled");
-  const pExp = (expenses.data ?? []).filter((e: any) => inP(e.expense_date) && e.status !== "cancelled");
-  const outputVat = pInv.reduce((s: number, i: any) => s + Number(i.vat), 0);
-  const inputVat = pBill.reduce((s: number, b: any) => s + Number(b.vat), 0) + pExp.reduce((s: number, e: any) => s + Number(e.vat), 0);
 
   // Ageing as at period end
   const ageBuckets = (docs: any[], dateKey: string, partyKey: string, names: Map<string, string>) => {
@@ -183,9 +176,9 @@ function Reports() {
         title="Reports"
         subtitle="Statements generated from the live ledger for any period"
         actions={
-          <Button size="sm" variant="outline" onClick={exportCsv}>
+          report !== "VAT Return" ? <Button size="sm" variant="outline" onClick={exportCsv}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
-          </Button>
+          </Button> : null
         }
       />
 
@@ -208,7 +201,7 @@ function Reports() {
         </div>
       ) : null}
 
-      {loading ? (
+      {report === "VAT Return" ? <VatReturn period={period} /> : loading ? (
         <Loading rows={12} />
       ) : report === "Profit & Loss" ? (
         <Panel title="Profit & Loss" description={periodCaption(period)}>
@@ -354,44 +347,6 @@ function Reports() {
             </TableShell>
           </div>
         </Panel>
-      ) : report === "VAT Return" ? (
-        <Panel title="VAT Return (draft)" description={`Federal Tax Authority format · ${periodCaption(period)}`}>
-          <div id="report-table">
-            <TableShell>
-              <thead>
-                <tr>
-                  <Th>Box</Th>
-                  <Th>Description</Th>
-                  <Th right>Amount (AED)</Th>
-                  <Th right>VAT (AED)</Th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <Td>1a</Td>
-                  <Td>Standard-rated supplies (5%)</Td>
-                  <Td right>{money(pInv.reduce((s: number, i: any) => s + Number(i.subtotal) - Number(i.discount), 0))}</Td>
-                  <Td right>{money(outputVat)}</Td>
-                </tr>
-                <tr>
-                  <Td>9</Td>
-                  <Td>Standard-rated expenses</Td>
-                  <Td right>{money(pBill.reduce((s: number, b: any) => s + Number(b.subtotal), 0) + pExp.reduce((s: number, e: any) => s + Number(e.amount), 0))}</Td>
-                  <Td right>{money(inputVat)}</Td>
-                </tr>
-                <tr className="font-medium">
-                  <Td>{""}</Td>
-                  <Td>Net VAT {outputVat - inputVat >= 0 ? "payable" : "refundable"}</Td>
-                  <Td>{""}</Td>
-                  <Td right>{money(Math.abs(outputVat - inputVat))}</Td>
-                </tr>
-              </tbody>
-            </TableShell>
-          </div>
-          <p className="px-4 py-3 text-xs text-muted-foreground">
-            {pInv.length} sales invoices and {pBill.length + pExp.length} purchase documents in scope. Qyoo flags any invoice missing a valid TRN before filing.
-          </p>
-        </Panel>
       ) : (
         <div className="grid gap-4 xl:grid-cols-2" id="report-table">
           {[
@@ -427,7 +382,7 @@ function Reports() {
                     <Td className="border-t border-foreground/30">Total</Td>
                     {data.buckets.map((_, i) => (
                       <Td key={i} right className="border-t border-foreground/30">
-                        {money(data.rows.reduce((s, [, arr]) => s + arr[i]!, 0))}
+                        {money(data.rows.reduce((s, [, arr]) => s + (arr[i] ?? 0), 0))}
                       </Td>
                     ))}
                     <Td right className="border-t border-foreground/30">

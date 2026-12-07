@@ -1,5 +1,5 @@
 export const EMIRATES = ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"] as const;
-export type VatTreatment = "standard" | "zero" | "exempt" | "reverse" | "outside" | "mixed";
+export type VatTreatment = "standard" | "zero" | "exempt" | "reverse" | "outside" | "mixed" | "mixed_exempt";
 export type VatSource = {
   id: string; number: string; date: string; side: "output" | "input"; net: number; vat: number;
   standardNet: number; zeroNet: number; treatment: VatTreatment | ""; emirate: string;
@@ -8,7 +8,7 @@ export type VatSource = {
 export type VatBox = { code: string; label: string; amount: number; vat: number; adjustment: number };
 export type VatOverrides = Record<string, { amount: number; vat: number; adjustment: number }>;
 export const roundVat = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-export const isVatPosted = (status: string) => ["posted", "paid", "part_paid", "overdue", "sent"].includes(status);
+export const isVatPosted = (status: string) => ["posted", "paid", "partially_paid", "overdue"].includes(status);
 export function buildVatReturn(sources: VatSource[], overrides: VatOverrides = {}) {
   const boxes: VatBox[] = EMIRATES.map((e, i) => ({ code: `1${String.fromCharCode(97 + i)}`, label: `Standard-rated supplies · ${e}`, amount: 0, vat: 0, adjustment: 0 }));
   const labels = ["Tax refunds provided to tourists", "Supplies subject to reverse charge", "Zero-rated supplies", "Exempt supplies", "Goods imported into the UAE", "Adjustments to imported goods", "Total outputs", "Standard-rated expenses", "Reverse-charge inputs", "Total inputs", "Total due tax", "Total recoverable tax", "Payable / (recoverable) tax"];
@@ -21,18 +21,19 @@ export function buildVatReturn(sources: VatSource[], overrides: VatOverrides = {
     if (!s.treatment) { issues.push(`${s.number}: choose zero-rated, exempt or outside scope`); continue; }
     if (s.treatment === "outside") continue;
     if (s.side === "output") {
-      if (s.treatment === "standard" || s.treatment === "mixed") {
+      if (s.treatment === "standard" || s.treatment === "mixed" || s.treatment === "mixed_exempt") {
         const index = EMIRATES.findIndex(e => e === s.emirate);
         if (index < 0) issues.push(`${s.number}: supply emirate missing`);
-        else add(`1${String.fromCharCode(97 + index)}`, s.treatment === "mixed" ? s.standardNet : s.net, s.vat);
+        else add(`1${String.fromCharCode(97 + index)}`, s.treatment.startsWith("mixed") ? s.standardNet : s.net, s.vat);
       }
       if (s.treatment === "zero" || s.treatment === "mixed") add("4", s.treatment === "mixed" ? s.zeroNet : s.net, 0);
       if (s.treatment === "exempt") add("5", s.net, 0);
+      if (s.treatment === "mixed_exempt") add("5", s.zeroNet, 0);
       if (s.treatment === "reverse") issues.push(`${s.number}: sales reverse-charge treatment requires tax review; excluded`);
-    } else if (s.treatment === "standard" || s.treatment === "mixed" || s.treatment === "reverse") {
+    } else if (s.treatment === "standard" || s.treatment.startsWith("mixed") || s.treatment === "reverse") {
       if (s.treatment === "reverse") add("3", s.net, s.vat);
       if (s.recovery === null) issues.push(`${s.number}: recoverable VAT not confirmed`);
-      else if (s.recovery > 0) add(s.treatment === "reverse" ? "10" : "9", s.treatment === "mixed" ? s.standardNet : s.net, s.vat * s.recovery / 100);
+      else if (s.recovery > 0) add(s.treatment === "reverse" ? "10" : "9", s.treatment.startsWith("mixed") ? s.standardNet : s.net, s.vat * s.recovery / 100);
     }
   }
   for (const [code, value] of Object.entries(overrides)) {
