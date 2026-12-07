@@ -64,6 +64,13 @@
       "when": 1795877240065,
       "tag": "0008_restrict_user_roles_read",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796672265139,
+      "tag": "0009_add_document_reader_setting",
+      "breakpoints": true
     }
   ]
 }
