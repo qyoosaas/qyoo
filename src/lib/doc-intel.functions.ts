@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { normalizeDocumentReaderConfig } from "@/lib/document-reader";
 import {
   DOC_TYPE_MAP,
   overallConfidence,
@@ -95,7 +96,11 @@ export const processDocument = createServerFn({ method: "POST" })
 
     try {
       const { getProcessor } = await import("@/lib/doc-processors.server");
-      const processor = getProcessor();
+      const { data: readerSetting, error: readerSettingError } = await supabase
+        .from("settings").select("value").eq("company_id", doc.company_id)
+        .eq("key", "document_intelligence").maybeSingle();
+      if (readerSettingError) throw new Error("Document reader settings could not be loaded. Retry processing.");
+      const processor = getProcessor(normalizeDocumentReaderConfig(readerSetting?.value));
 
       let bytes = new Uint8Array();
       if (doc.storage_path) {

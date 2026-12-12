@@ -63,6 +63,7 @@ export const checkDocumentReader = createServerFn({ method: "POST" })
 
     const base = validateDocumentReaderUrl(config.serviceUrl);
     const token = process.env["DOC_AI_TOKEN"];
+    if (!token) return { ok: false, message: "No private access token is configured. Add DOC_AI_TOKEN to Qyoo before testing the reader." };
     const started = Date.now();
     try {
       const response = await fetch(`${base}/health`, {

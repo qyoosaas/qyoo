@@ -1,0 +1,39 @@
+services:
+  reader:
+    build:
+      context: .
+      args:
+        ENGINE: ${DOC_AI_PROVIDER:-paddle}
+    environment:
+      DOC_AI_TOKEN: ${DOC_AI_TOKEN:?Set a private token in .env}
+      DOC_AI_PROVIDER: ${DOC_AI_PROVIDER:-paddle}
+    restart: unless-stopped
+    init: true
+    mem_limit: 10g
+    cpus: 4
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - models:/home/reader
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; r=urllib.request.Request('http://localhost:8088/health',headers={'Authorization':'Bearer '+os.environ['DOC_AI_TOKEN']}); urllib.request.urlopen(r,timeout=10)"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 600s
+  proxy:
+    image: caddy:2.10.2
+    environment:
+      READER_HOST: ${READER_HOST:?Set your reader hostname in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+volumes:
+  models:
+  caddy_data:
+  caddy_config:

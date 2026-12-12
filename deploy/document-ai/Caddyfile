@@ -1,0 +1,10 @@
+{$READER_HOST} {
+    request_body {
+        max_size 21MB
+    }
+    reverse_proxy reader:8088 {
+        transport http {
+            response_header_timeout 120s
+        }
+    }
+}

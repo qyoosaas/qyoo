@@ -18,6 +18,7 @@
  */
 
 import type { Extraction, ExtractedLine, ExtractedTransaction } from "@/lib/doc-intel";
+import { validateDocumentReaderUrl, type DocumentReaderConfig } from "@/lib/document-reader";
 
 export type ProcessInput = {
   fileName: string;
@@ -44,28 +45,68 @@ abstract class RemoteProcessor implements DocumentProcessor {
   abstract readonly id: string;
   readonly version = "remote";
   protected abstract endpoint(): string;
+  constructor(private readonly serviceUrl: string) {}
 
   available() {
-    return Boolean(process.env["DOC_AI_URL"]);
+    return Boolean(this.serviceUrl);
   }
 
   async process(input: ProcessInput): Promise<Extraction> {
-    const base = process.env["DOC_AI_URL"]!.replace(/\/$/, "");
+    // Structured spreadsheets remain deterministic and never leave Qyoo.
+    if (/\.(csv|tsv|txt|xlsx|xls)$/i.test(input.fileName)) {
+      return new HeuristicProcessor().process(input);
+    }
+    const base = validateDocumentReaderUrl(this.serviceUrl);
     const token = process.env["DOC_AI_TOKEN"];
+    if (!token) throw new Error("The reader access token is not configured. Ask an admin to add DOC_AI_TOKEN before processing scans.");
     const form = new FormData();
     form.append("file", new Blob([new Uint8Array(input.bytes)], { type: input.mimeType }), input.fileName);
     form.append("hints", JSON.stringify(input.hints ?? {}));
+    if (input.forceType) form.append("force_type", input.forceType);
 
-    const res = await fetch(`${base}${this.endpoint()}`, {
-      method: "POST",
-      ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-      body: form,
-    });
-    if (!res.ok) {
-      throw new Error(`Document service responded ${res.status}`);
+    let res: Response;
+    try {
+      res = await fetch(`${base}${this.endpoint()}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: form,
+        redirect: "manual",
+        signal: AbortSignal.timeout(120_000),
+      });
+    } catch {
+      throw new Error("The document reader could not be reached or timed out. Retry, or split the document into fewer pages.");
     }
-    const json = (await res.json()) as Extraction;
-    return { ...json, processor: this.id, processor_version: json.processor_version ?? "remote" };
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) throw new Error("The reader refused the access token. Ask an admin to check the connection.");
+      if (res.status === 413) throw new Error("The reader accepts documents up to 20 MB. Split this file and retry.");
+      if (res.status === 503) throw new Error("The reader is busy or starting. Wait briefly and retry.");
+      throw new Error(`The document reader could not process this file (status ${res.status}). Retry or enter the fields manually.`);
+    }
+    const json = await res.json() as Partial<Extraction>;
+    // The bundled Python service returns genuine OCR text. Reuse the existing
+    // deterministic parser rather than maintaining a second financial parser.
+    if (!json.fields && typeof json.raw_text === "string" && json.raw_text.trim()) {
+      const parsed = await new HeuristicProcessor().process({
+        ...input,
+        mimeType: "text/plain",
+        fileName: input.fileName.replace(/\.[^.]+$/, ".txt"),
+        bytes: new TextEncoder().encode(json.raw_text),
+      });
+      return {
+        ...parsed,
+        processor: this.id,
+        processor_version: json.processor_version ?? "remote",
+        page_count: typeof json.page_count === "number" ? json.page_count : 1,
+        fields: Object.fromEntries(Object.entries(parsed.fields).map(([key, field]) => [key, { ...field, confidence: Math.min(field.confidence, 85) }])),
+        lines: (parsed.lines ?? []).map((line) => ({ ...line, confidence: Math.min(line.confidence, 85) })),
+      };
+    }
+    if (typeof json.doc_type !== "string" || typeof json.doc_type_confidence !== "number" ||
+        !json.fields || typeof json.fields !== "object" || Array.isArray(json.fields) ||
+        Object.values(json.fields).some((field) => !field || typeof field.confidence !== "number" || !Number.isFinite(field.confidence))) {
+      throw new Error("The reader returned an unrecognized extraction. Ask an admin to check the service version.");
+    }
+    return { ...json, processor: this.id, processor_version: json.processor_version ?? "remote" } as Extraction;
   }
 }
 
@@ -607,14 +648,12 @@ function guessAccount(text: string) {
 /* Registry                                                            */
 /* ------------------------------------------------------------------ */
 
-const REGISTRY: DocumentProcessor[] = [];
-
-export function getProcessor(): DocumentProcessor {
-  if (!REGISTRY.length) {
-    const preferred = (process.env["DOC_AI_PROVIDER"] ?? "paddle").toLowerCase();
-    const paddle = new PaddleOCRProcessor();
-    const docling = new DoclingProcessor();
-    REGISTRY.push(...(preferred === "docling" ? [docling, paddle] : [paddle, docling]), new HeuristicProcessor());
-  }
-  return REGISTRY.find((p) => p.available())!;
+export function getProcessor(config?: DocumentReaderConfig): DocumentProcessor {
+  // Resolve on every invocation so disabling or changing a connection takes
+  // effect immediately, including on long-lived server instances.
+  const environmentUrl = process.env["DOC_AI_URL"]?.trim();
+  const url = environmentUrl ?? (config?.enabled ? config.serviceUrl : "");
+  if (!url) return new HeuristicProcessor();
+  const provider = environmentUrl ? process.env["DOC_AI_PROVIDER"] : config?.provider;
+  return provider === "docling" ? new DoclingProcessor(url) : new PaddleOCRProcessor(url);
 }

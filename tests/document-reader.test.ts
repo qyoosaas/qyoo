@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { normalizeDocumentReaderConfig, validateDocumentReaderUrl } from "../src/lib/document-reader";
 
 describe("document reader settings", () => {

@@ -62,18 +62,23 @@ export function DocumentReaderPanel({ setting }: { setting?: any }) {
 
   const test = async () => {
     setChecking(true);
-    const result = await check();
-    setChecking(false);
-    setHealth(result);
-    if (result.ok) toast.success("Document reader connected");
-    else toast.error(result.message, { duration: 8000 });
+    try {
+      const result = await check();
+      setHealth(result);
+      if (result.ok) toast.success("Document reader connected");
+      else toast.error(result.message, { duration: 8000 });
+    } catch {
+      setHealth({ ok: false, message: "The connection check failed. Sign in again or retry." });
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
     <Panel
       title="Document intelligence"
       description="Self-hosted OCR for scanned PDFs and photos"
-      actions={saved.enabled ? <Pill tone="signal">{saved.provider === "paddle" ? "PaddleOCR" : "Docling"}</Pill> : <Pill>Local reader</Pill>}
+      actions={<Pill tone="neutral">{status.data?.activeMode === "paddle" ? "PaddleOCR selected" : status.data?.activeMode === "docling" ? "Docling selected" : "Local reader"}</Pill>}
     >
       <div className="space-y-4 px-4 py-4">
         <p className="text-xs leading-relaxed text-muted-foreground">
@@ -112,7 +117,7 @@ export function DocumentReaderPanel({ setting }: { setting?: any }) {
         </label>
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <Button size="sm" onClick={save} disabled={disabled || busy || !changed}>{busy ? "Saving…" : "Save connection"}</Button>
-          <Button size="sm" variant="outline" onClick={test} disabled={!isAdmin || checking || !saved.enabled}>
+          <Button size="sm" variant="outline" onClick={test} disabled={!isAdmin || checking || changed || status.data?.activeMode === "local"}>
             <PlugZap className="mr-1.5 h-3.5 w-3.5" />{checking ? "Testing…" : "Test connection"}
           </Button>
           <Button size="sm" variant="ghost" asChild>
@@ -126,7 +131,7 @@ export function DocumentReaderPanel({ setting }: { setting?: any }) {
         ) : null}
         {!isAdmin ? <p className="text-xs text-muted-foreground">Only admins can change or test this connection.</p> : null}
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          The deployment kit includes Docker Compose, HTTPS proxy configuration and health checks. Add the same private token as DOC_AI_TOKEN in Qyoo and on your reader server. {status.data && !status.data.tokenConfigured ? "No token is configured in Qyoo yet." : "The private token is configured."}
+          The deployment kit includes Docker Compose, HTTPS proxy configuration and health checks. Add the same private token as DOC_AI_TOKEN in Qyoo and on your reader server. {status.data ? status.data.tokenConfigured ? "The private token is configured." : "No token is configured in Qyoo yet." : "Token status is unavailable."}
         </p>
       </div>
     </Panel>

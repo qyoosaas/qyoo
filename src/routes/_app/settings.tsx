@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { TaxRatesPanel } from "@/components/fin/tax-rates-panel";
 import { TeamPanel } from "@/components/fin/team-panel";
+import { DocumentReaderPanel } from "@/components/fin/document-reader-panel";
 import type { Json } from "@/integrations/supabase/types";
 
 type SettingValue = Json;
@@ -143,7 +144,7 @@ function Settings() {
   const [drafts, setDrafts] = useState<Record<string, SettingValue>>({});
 
   const groups = new Map<string, any[]>();
-  (settings.data ?? []).filter((s: any) => s.group_name !== "tax").forEach((s: any) => {
+  (settings.data ?? []).filter((s: any) => s.group_name !== "tax" && s.key !== "document_intelligence").forEach((s: any) => {
     groups.set(s.group_name, [...(groups.get(s.group_name) ?? []), s]);
   });
 
@@ -223,6 +224,7 @@ function Settings() {
         ))
       )}
 
+      <DocumentReaderPanel setting={(settings.data ?? []).find((s: any) => s.key === "document_intelligence")} />
       <TeamPanel />
     </>
   );
