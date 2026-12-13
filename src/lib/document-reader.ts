@@ -1,5 +1,10 @@
 export type DocumentReaderProvider = "paddle" | "docling";
 
+/** Used by the server after reading the caller's role from the database. */
+export function canManageDocumentReader(role: unknown): boolean {
+  return role === "admin";
+}
+
 export type DocumentReaderConfig = {
   enabled: boolean;
   provider: DocumentReaderProvider;

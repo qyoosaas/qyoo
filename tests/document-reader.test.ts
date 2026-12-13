@@ -1,7 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeDocumentReaderConfig, validateDocumentReaderUrl } from "../src/lib/document-reader";
+import { canManageDocumentReader, normalizeDocumentReaderConfig, validateDocumentReaderUrl } from "../src/lib/document-reader";
 
 describe("document reader settings", () => {
+  it("allows only Admin to manage or test the reader", () => {
+    expect(canManageDocumentReader("admin")).toBe(true);
+    expect(canManageDocumentReader("editor")).toBe(false);
+    expect(canManageDocumentReader("viewer")).toBe(false);
+    expect(canManageDocumentReader(null)).toBe(false);
+  });
   it("defaults to the local reader when the setting is absent", () => {
     expect(normalizeDocumentReaderConfig(null)).toEqual({ enabled: false, provider: "paddle", serviceUrl: "" });
   });

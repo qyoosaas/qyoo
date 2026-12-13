@@ -14,7 +14,7 @@
 - [x] Three-role access (admin / editor / viewer) enforced by the database, with refused writes reporting the real reason instead of a false "saved"
 
 ## Open
-- [ ] Sprint 3: admin-controlled self-hosted reader settings, authenticated health check, cloud VM Docker/HTTPS deployment kit, and verification; live hosting and private token still needed.
+- [x] Sprint 3: admin-controlled reader settings, authenticated health check, downloadable cloud VM Docker/HTTPS deployment kit; 22 reader/VAT tests and six service tests passed. Signed-in Admin save/reload, missing-token warning, ZIP download, mobile layout and Viewer restrictions verified. Real OCR/model inference on the target VM remains unverified.
 - [x] Sprint 2: UAE VAT201 working draft with seven-emirate sales breakdown, boxes 1–14, credit/debit adjustments, explicit classification/recoverability review, CSV and Print / PDF; 12 calculation tests plus signed-in temporary Viewer checks of live documents, export, A4 pagination, period reset and mobile layout. Review choices are unsaved; filing stays in the FTA portal; no ledger changes.
 - [x] Sprint 1: matching A4 purchase orders, delivery notes, and filtered customer statements (Bill-wise / Ledger-wise); verified print actions, A4 PDFs, pagination, date/document filters and mobile access as a temporary Viewer
 - [x] Complete the frontend UI/UX readiness pass across every main page, detail page, dialog, and responsive state
@@ -24,4 +24,4 @@
 - [x] Make command search actions open their intended form or workflow immediately after navigation
 - [x] Replace code-style settings values with business controls and standardize openable records as full-row pointer targets
 - [x] Printable UAE tax invoice (Print / PDF on invoice page)
-- [ ] Swap the local heuristic reader for the self-hosted PaddleOCR / PP-StructureV3 / Docling service (set DOC_AI_URL when it is running)
+- [ ] Activate and verify live PaddleOCR / PP-StructureV3 or Docling on the cloud VM: blocked on a running HTTPS reader address and matching DOC_AI_TOKEN secret; then enable the connection in Settings and test real scanned documents before approving them.

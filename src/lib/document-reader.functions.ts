@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { COMPANY_ID } from "@/lib/format";
-import { normalizeDocumentReaderConfig, validateDocumentReaderUrl } from "@/lib/document-reader";
+import { canManageDocumentReader, normalizeDocumentReaderConfig, validateDocumentReaderUrl } from "@/lib/document-reader";
 
 type AuthContext = {
   supabase: any;
@@ -36,7 +36,7 @@ function resolvedConfig(saved: ReturnType<typeof normalizeDocumentReaderConfig>)
 async function requireAdmin(context: AuthContext) {
   const { data, error } = await context.supabase.rpc("current_app_role");
   if (error) throw new Error(error.message);
-  if (data !== "admin") throw new Error("Only admins can test the document reader connection.");
+  if (!canManageDocumentReader(data)) throw new Error("Only admins can test the document reader connection.");
 }
 
 export const getDocumentReaderStatus = createServerFn({ method: "GET" })
