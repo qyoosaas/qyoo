@@ -15,6 +15,8 @@ import {
   Confidence,
   AutomationNote,
   SegmentedTabs,
+  EmptyState,
+  ErrorState,
 } from "@/components/fin/primitives";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +25,7 @@ import { RunAutomationButton } from "@/components/fin/automation-button";
 import { FormDialog, ConfirmDialog, Field, NativeSelect } from "@/components/fin/forms";
 import { actions, useAction, isoToday } from "@/lib/fin-actions";
 import { cn } from "@/lib/utils";
+import { useRole } from "@/hooks/use-role";
 
 export const Route = createFileRoute("/_app/banking")({
   validateSearch: (search: Record<string, unknown>) => ({ action: typeof search['action'] === "string" ? search['action'] : "" }),
@@ -131,6 +134,7 @@ export function parseStatement(text: string): { rows: ParsedRow[]; skipped: numb
 }
 
 function Banking() {
+  const { canEdit } = useRole();
   const { action } = Route.useSearch();
   const navigate = Route.useNavigate();
   const accounts = useTable<any>("bank_accounts", ["b"], (q: any) => q.order("name"));
@@ -254,12 +258,15 @@ function Banking() {
 
       {txns.isLoading ? (
         <Loading rows={12} />
+      ) : txns.isError ? (
+        <ErrorState title="Bank transactions could not be loaded" retry={() => { void txns.refetch(); }} />
       ) : rows.length === 0 ? (
         <Panel title="Transactions">
-          <p className="p-6 text-[13px] text-muted-foreground">
-            No bank lines here yet. Import a statement to bring in receipts and payments, then allocate them to
-            invoices, bills or ledger accounts.
-          </p>
+          <EmptyState
+            title={all.length ? "No transactions match your filters" : "No bank transactions yet"}
+            hint={all.length ? "Try another account, status or description." : "Import a CSV statement, review suggested matches, then allocate receipts and payments and reconcile against your bank balance. Nothing is written off automatically."}
+            action={all.length ? <Button size="sm" variant="outline" onClick={() => { setAccount("all"); setFilter("all"); setTerm(""); }}>Clear filters</Button> : canEdit ? <Button size="sm" onClick={() => setImportOpen(true)}>Import your first statement</Button> : undefined}
+          />
         </Panel>
       ) : (
         <Panel title="Transactions" description={`${rows.length} lines`}>
@@ -553,6 +560,7 @@ function ImportDialog({
         </Field>
       </div>
       <Field label="…or paste the statement">
+        <p className="mb-2 text-xs text-muted-foreground">Use Date, Description, Reference and Amount columns. Dates may be YYYY-MM-DD or DD/MM/YYYY. Positive amounts are receipts; negative amounts are payments. Review the preview before importing.</p>
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

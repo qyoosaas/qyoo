@@ -11,6 +11,7 @@ import {
   Metric,
   Loading,
   EmptyState,
+  ErrorState,
   TableShell,
   Th,
   Td,
@@ -22,6 +23,7 @@ import { DocumentDialog, PaymentDialog, EntityDialog, RowAction, useVoid, useDel
 import { Input } from "@/components/ui/input";
 import { CreditNoteDialog } from "@/components/fin/credit-note-dialog";
 import { Button } from "@/components/ui/button";
+import { useRole } from "@/hooks/use-role";
 
 export const Route = createFileRoute("/_app/sales")({
   validateSearch: (search: Record<string, unknown>) => ({ action: typeof search['action'] === "string" ? search['action'] : "" }),
@@ -74,6 +76,7 @@ const CUSTOMER_FIELDS: EntityField[] = [
 ];
 
 function Sales() {
+  const { canEdit } = useRole();
   const { action } = Route.useSearch();
   const invoices = useTable<any>("invoices", ["s"], (q: any) => q.order("invoice_date", { ascending: false }).order("number", { ascending: false }));
   const orders = useTable<any>("sales_orders", ["s"], (q: any) => q.order("order_date", { ascending: false }));
@@ -148,6 +151,7 @@ function Sales() {
   }, [invoices.data, nameById]);
 
   const filter = (s: string) => s.toLowerCase().includes(term.toLowerCase());
+  const visibleInvoices = (invoices.data ?? []).filter((i: any) => filter(i.number) || filter(nameById.get(i.customer_id) ?? ""));
 
   return (
     <>
@@ -189,8 +193,17 @@ function Sales() {
 
       {invoices.isLoading ? (
         <Loading rows={10} />
+      ) : tab === "Invoices" && invoices.isError ? (
+        <ErrorState title="Invoices could not be loaded" retry={() => { void invoices.refetch(); }} />
       ) : tab === "Invoices" ? (
         <Panel>
+          {visibleInvoices.length === 0 ? (
+            <EmptyState
+              title={(invoices.data ?? []).length ? "No invoices match your filter" : "No invoices yet"}
+              hint={(invoices.data ?? []).length ? "Try another invoice number or customer name." : "Add a customer, then create an invoice or deliver goods from a sales order. Review the invoice before posting."}
+              action={(invoices.data ?? []).length ? <Button size="sm" variant="outline" onClick={() => setTerm("")}>Clear filter</Button> : canEdit ? <Button size="sm" onClick={() => setNewInvoice(true)}>Create your first invoice</Button> : undefined}
+            />
+          ) : (
           <TableShell>
             <thead>
               <tr>
@@ -205,8 +218,7 @@ function Sales() {
               </tr>
             </thead>
             <tbody>
-              {(invoices.data ?? [])
-                .filter((i: any) => filter(i.number) || filter(nameById.get(i.customer_id) ?? ""))
+              {visibleInvoices
                 .slice(0, 150)
                 .map((i: any) => {
                   const late = Number(i.balance) > 0 && i.status !== "cancelled" && daysBetween(i.due_date, new Date()) > 0;
@@ -253,6 +265,7 @@ function Sales() {
                 })}
             </tbody>
           </TableShell>
+          )}
         </Panel>
       ) : tab === "Orders" ? (
         <Panel>

@@ -15,11 +15,13 @@ import {
   AutomationNote,
   SegmentedTabs,
   EmptyState,
+  ErrorState,
 } from "@/components/fin/primitives";
 import { Input } from "@/components/ui/input";
 import { CreditNoteDialog } from "@/components/fin/credit-note-dialog";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
+import { useRole } from "@/hooks/use-role";
 import { DocumentDialog, PaymentDialog, EntityDialog, RowAction, useVoid, useDeleteRow, type EntityField } from "@/components/fin/forms";
 
 export const Route = createFileRoute("/_app/purchases")({
@@ -64,6 +66,7 @@ const SUPPLIER_FIELDS: EntityField[] = [
 ];
 
 function Purchases() {
+  const { canEdit } = useRole();
   const { action } = Route.useSearch();
   const bills = useTable<any>("supplier_bills", ["p"], (q: any) => q.order("bill_date", { ascending: false }));
   const orders = useTable<any>("purchase_orders", ["p"], (q: any) => q.order("order_date", { ascending: false }));
@@ -98,6 +101,7 @@ function Purchases() {
   const matched = (bills.data ?? []).filter((b: any) => b.match_status === "matched").length;
   const matchRate = (bills.data ?? []).length ? (matched / (bills.data ?? []).length) * 100 : 0;
   const filter = (s: string) => s.toLowerCase().includes(term.toLowerCase());
+  const visibleBills = (bills.data ?? []).filter((b: any) => filter(b.number) || filter(nameById.get(b.supplier_id) ?? ""));
 
   const BUCKETS = [
     { label: "Current", min: -99999, max: 0 },
@@ -179,8 +183,17 @@ function Purchases() {
 
       {bills.isLoading ? (
         <Loading rows={10} />
+      ) : tab === "Bills" && bills.isError ? (
+        <ErrorState title="Supplier bills could not be loaded" retry={() => { void bills.refetch(); }} />
       ) : tab === "Bills" ? (
         <Panel>
+          {visibleBills.length === 0 ? (
+            <EmptyState
+              title={(bills.data ?? []).length ? "No bills match your filter" : "No supplier bills yet"}
+              hint={(bills.data ?? []).length ? "Try another bill number or supplier name." : "Add a supplier, then record a bill. For stock purchases, create a PO and receive goods before matching the supplier bill."}
+              action={(bills.data ?? []).length ? <Button size="sm" variant="outline" onClick={() => setTerm("")}>Clear filter</Button> : canEdit ? <Button size="sm" onClick={() => setNewDoc("bill")}>Create your first bill</Button> : undefined}
+            />
+          ) : (
           <TableShell>
             <thead>
               <tr>
@@ -196,8 +209,7 @@ function Purchases() {
               </tr>
             </thead>
             <tbody>
-              {(bills.data ?? [])
-                .filter((b: any) => filter(b.number) || filter(nameById.get(b.supplier_id) ?? ""))
+              {visibleBills
                 .slice(0, 120)
                 .map((b: any) => (
                   <tr key={b.id} className="row-hover cursor-pointer hover:bg-secondary/40"
@@ -238,6 +250,7 @@ function Purchases() {
                 ))}
             </tbody>
           </TableShell>
+          )}
         </Panel>
       ) : tab === "Orders" ? (
         <Panel>

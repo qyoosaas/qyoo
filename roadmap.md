@@ -14,6 +14,7 @@
 - [x] Three-role access (admin / editor / viewer) enforced by the database, with refused writes reporting the real reason instead of a false "saved"
 
 ## Open
+- [ ] Sprint 4: Overview setup checklist and actionable empty states for Sales, Purchases and Banking; verify desktop/mobile navigation and empty versus filtered/error states without changing accounting or sample records.
 - [x] Sprint 3: admin-controlled reader settings, authenticated health check, downloadable cloud VM Docker/HTTPS deployment kit; 22 reader/VAT tests and six service tests passed. Signed-in Admin save/reload, missing-token warning, ZIP download, mobile layout and Viewer restrictions verified. Real OCR/model inference on the target VM remains unverified.
 - [x] Sprint 2: UAE VAT201 working draft with seven-emirate sales breakdown, boxes 1–14, credit/debit adjustments, explicit classification/recoverability review, CSV and Print / PDF; 12 calculation tests plus signed-in temporary Viewer checks of live documents, export, A4 pagination, period reset and mobile layout. Review choices are unsaved; filing stays in the FTA portal; no ledger changes.
 - [x] Sprint 1: matching A4 purchase orders, delivery notes, and filtered customer statements (Bill-wise / Ledger-wise); verified print actions, A4 PDFs, pagination, date/document filters and mobile access as a temporary Viewer

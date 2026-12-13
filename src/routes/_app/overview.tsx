@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Metric, Panel, Pill, PageHeader, Loading, AutomationNote, Confidence } from "@/components/fin/primitives";
 import { ArrowRight, Upload } from "lucide-react";
 import { RunAutomationButton } from "@/components/fin/automation-button";
+import { SetupGuide } from "@/components/fin/setup-guide";
 
 export const Route = createFileRoute("/_app/overview")({
   head: () => ({
@@ -119,6 +120,8 @@ function Overview() {
           </>
         }
       />
+
+      <SetupGuide />
 
       <AutomationNote>
         <strong className="font-medium">Qyoo processed {total.toLocaleString()} bank lines, {(invoices.data ?? []).length} invoices and {(bills.data ?? []).length} supplier bills this year.</strong>{" "}
